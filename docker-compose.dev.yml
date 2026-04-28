@@ -1,0 +1,53 @@
+version: '3.8'
+
+# 開発環境用Docker Compose設定
+# コードの変更を即座に反映させるためのボリュームマウント設定
+
+services:
+  hotel-invoice-analyzer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hotel-invoice-analyzer-dev
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    environment:
+      - DEBUG_MODE=true
+    volumes:
+      # アプリケーションコードをマウント（開発時の変更を即座に反映）
+      - ./app.py:/app/app.py
+      - ./doc_processing.py:/app/doc_processing.py
+      - ./model_gateway.py:/app/model_gateway.py
+      # サンプルファイルをマウント
+      - ./examples:/app/examples:ro
+      # ログファイルをホストに保存
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - app-network
+    # リソース制限（開発環境用）
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 1G
+
+networks:
+  app-network:
+    driver: bridge
+
+# 使用方法:
+# docker compose -f docker-compose.dev.yml up -d
+# docker compose -f docker-compose.dev.yml logs -f
+# docker compose -f docker-compose.dev.yml down
+
+# Made with Bob
